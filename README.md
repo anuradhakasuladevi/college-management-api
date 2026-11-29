@@ -1,4 +1,4 @@
-# College Management System — RBAC REST API
+``# College Management System — RBAC REST API
 
 A backend-only REST API for a College Management System built with **Node.js**, **Express.js**, **MongoDB (Mongoose)**, **JWT Authentication**, **bcrypt**, and **Role-Based Access Control (RBAC)** with resource ownership enforcement.
 
@@ -189,3 +189,38 @@ List endpoints support `?page=1&limit=10` pagination query parameters.
 - `GET /api/student/profile` — View own student profile.
 - `GET /api/student/subjects` — List enrolled subjects.
 - `GET /api/student/attendance` — View own attendance records (optional `?subjectId=`, `?status=`, `?date=`, `page`, `limit`).
+
+
+## RBAC Implementation
+
+**Authentication**
+- On login (email + password), a JWT is issued. Passwords are hashed with bcrypt.
+- The auth middleware verifies the token and attaches the user (id, role) to the request.
+
+**Role-based authorization**
+- The role middleware (`authorize('admin' | 'faculty' | 'student')`) checks the role from the token and returns 403 if it does not match.
+
+**Permission matrix**
+
+| Functionality | Admin | Faculty | Student |
+|---|---|---|---|
+| Create users | Yes | No | No |
+| Create subjects | Yes | No | No |
+| View subjects | Yes | Yes | Yes |
+| Mark attendance | No | Yes | No |
+| View attendance | Yes | Yes (own subjects) | Yes (own only) |
+| Modify user roles | Yes | No | No |
+
+**Ownership-based authorization**
+- A faculty member can mark, update or view attendance only for subjects assigned to them. Other faculty's subjects return 403.
+- A student can view only their own profile, subjects and attendance, and cannot modify attendance.
+
+**401 vs 403**
+- 401: not authenticated (missing or invalid token).
+- 403: authenticated but not allowed (wrong role or not the owner).
+
+## Limitations
+- No refresh tokens or token revocation.
+- No rate limiting.
+- No automated tests; APIs were tested manually with Postman.
+- Public registration is disabled; the first admin is created by the seed script.
